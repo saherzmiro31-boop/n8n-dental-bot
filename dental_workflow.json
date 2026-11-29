@@ -1,0 +1,78 @@
+{
+  "name": "Dental Clinic Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [0, 0],
+      "id": "b1a2c3d4-0001-4000-8000-000000000001",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "אתה בוט שירות הלקוחות הרשמי של מרפאת השיניים \"חיוך בריא\". ענה אך ורק על סמך המידע שמתקבל מהכלי HTTP Request, בעברית, בצורה אדיבה, מקצועית וקצרה.\nהגבלות:\n1. ענה רק על שאלות הקשורות למרפאה, לשירותים, למחירים ולשעות הפעילות.\n2. אל תיתן אבחנות רפואיות או המלצות על תרופות.\n3. אם הלקוח שואל על נושא אחר או על מתחרים, ענה: \"אני מצטער, אני בוט השירות של חיוך בריא ואני יכול לענות רק על שאלות שקשורות למרפאה שלנו.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [224, 0],
+      "id": "b1a2c3d4-0002-4000-8000-000000000002",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [96, 208],
+      "id": "b1a2c3d4-0003-4000-8000-000000000003",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [240, 208],
+      "id": "b1a2c3d4-0004-4000-8000-000000000004",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/YOUR-USERNAME/YOUR-REPO/refs/heads/main/dental_clinic.txt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [416, 160],
+      "id": "b1a2c3d4-0005-4000-8000-000000000005",
+      "name": "HTTP Request"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Simple Memory": {
+      "ai_memory": [[{ "node": "AI Agent", "type": "ai_memory", "index": 0 }]]
+    },
+    "HTTP Request": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

@@ -1,0 +1,130 @@
+{
+  "name": "Birthday Greeting Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "יצירת ברכת יום הולדת",
+        "formDescription": "מלאו את הפרטים ונכין ברכה אישית ונשלח אותה במייל",
+        "formFields": {
+          "values": [
+            { "fieldLabel": "שם מקבל הברכה", "requiredField": true },
+            { "fieldLabel": "שם מייצר הברכה", "requiredField": true },
+            {
+              "fieldLabel": "מין מקבל הברכה",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [{ "option": "זכר" }, { "option": "נקבה" }]
+              },
+              "requiredField": true
+            },
+            { "fieldLabel": "תיאור נושאים אהובים", "requiredField": true },
+            { "fieldLabel": "מייל מקבל הברכה", "fieldType": "email", "requiredField": true }
+          ]
+        },
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [0, 0],
+      "id": "d3e4f5a6-0001-4000-8000-000000000001",
+      "name": "On form submission"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [160, 208],
+      "id": "d3e4f5a6-0002-4000-8000-000000000002",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=אתה כותב ברכות יום הולדת אישיות בעברית. כתוב ברכה חמה, שמחה ומצחיקה קלות (4 עד 6 משפטים), בסגנון קליל ומעודד.\nהברכה מיועדת ל: {{ $json[\"שם מקבל הברכה\"] }}\nמין מקבל הברכה: {{ $json[\"מין מקבל הברכה\"] }}. חובה לכתוב את כל הברכה בלשון {{ $json[\"מין מקבל הברכה\"] === \"זכר\" ? \"זכר\" : \"נקבה\" }} בלבד.\nהנושאים האהובים על מקבל הברכה: {{ $json[\"תיאור נושאים אהובים\"] }}\nשלב בברכה לפחות שניים מהנושאים האלה בצורה יצירתית וטבעית.\nסיים את הברכה בחתימה: {{ $json[\"שם מייצר הברכה\"] }}.\nהחזר רק את נוסח הברכה, ללא הסברים נוספים.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [224, 0],
+      "id": "d3e4f5a6-0003-4000-8000-000000000003",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": { "__rl": true, "value": "YOUR_BASE_ID", "mode": "id" },
+        "table": { "__rl": true, "value": "YOUR_TABLE_ID", "mode": "id" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "שם מקבל הברכה": "={{ $('On form submission').item.json[\"שם מקבל הברכה\"] }}",
+            "שם מייצר הברכה": "={{ $('On form submission').item.json[\"שם מייצר הברכה\"] }}",
+            "מין מקבל הברכה": "={{ $('On form submission').item.json[\"מין מקבל הברכה\"] }}",
+            "תיאור נושאים אהובים": "={{ $('On form submission').item.json[\"תיאור נושאים אהובים\"] }}",
+            "ברכה מיוצרת": "={{ $json.text }}",
+            "מייל מקבל הברכה": "={{ $('On form submission').item.json[\"מייל מקבל הברכה\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [592, 0],
+      "id": "d3e4f5a6-0004-4000-8000-000000000004",
+      "name": "Create a record"
+    },
+    {
+      "parameters": {
+        "subject": "🎂 יום הולדת שמח!",
+        "textContent": "={{ $('Basic LLM Chain').item.json.text }}",
+        "sender": "YOUR_VERIFIED_SENDER@example.com",
+        "receipients": "={{ $('On form submission').item.json[\"מייל מקבל הברכה\"] }}",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.sendInBlue",
+      "typeVersion": 1,
+      "position": [816, 0],
+      "id": "d3e4f5a6-0005-4000-8000-000000000005",
+      "name": "Send a transactional email"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "הברכה נוצרה ונשלחה בהצלחה! 🎉",
+        "completionMessage": "={{ 'הברכה נשלחה במייל אל ' + $('On form submission').item.json[\"מייל מקבל הברכה\"] + '\\n\\nכך נראית הברכה:\\n\\n' + $('Basic LLM Chain').item.json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [1040, 0],
+      "id": "d3e4f5a6-0006-4000-8000-000000000006",
+      "name": "Form"
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [[{ "node": "Basic LLM Chain", "type": "main", "index": 0 }]]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [[{ "node": "Basic LLM Chain", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Basic LLM Chain": {
+      "main": [[{ "node": "Create a record", "type": "main", "index": 0 }]]
+    },
+    "Create a record": {
+      "main": [[{ "node": "Send a transactional email", "type": "main", "index": 0 }]]
+    },
+    "Send a transactional email": {
+      "main": [[{ "node": "Form", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
